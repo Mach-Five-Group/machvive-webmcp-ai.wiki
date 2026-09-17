@@ -48,6 +48,30 @@ package fills.
 
 ---
 
+## Business Accelerators
+
+WebMCP empowers agents by giving them access to your core business functionality
+within a safe, semantic sandbox. That matters most where your page is already doing
+commercial work.
+
+A **Business Accelerator** is a targeted, authoritative, conversion-optimized landing
+page with automated onboarding that facilitates a non-linear, multi-touch sales cycle.
+Exposing your Business Accelerators to agents makes perfect sense: it gives agents
+access to interactive experiences that deliver real business value — not just content.
+An agent that can *call* your onboarding flow, quote builder, or availability check is
+doing something categorically different from one that scraped your marketing copy.
+
+But if agents are becoming part of your customer journey, you need to understand how
+they engage with your site. That is what the analytics component is for: record agent
+sessions and play them back to see exactly how they navigate, interact, and use your
+Business Accelerators. The result is detailed insight into agent behaviour — and into
+the broader ecosystem of agent-driven engagement.
+
+> **Business Accelerators** are a MachFiveTech Chicago practice.
+> Learn more at **[machfivemagnet.com](https://machfivemagnet.com/)**.
+
+---
+
 ## What's in the box
 
 | Component | Tag | Purpose |
@@ -277,4 +301,3 @@ the inspector detects this and explains itself rather than throwing.
 - **WebMCP proposal** — [W3C Web Machine Learning CG](https://webmachinelearning.github.io/webmcp/docs/proposal.html)
 
 Apache-2.0. Zero runtime dependencies.
-
