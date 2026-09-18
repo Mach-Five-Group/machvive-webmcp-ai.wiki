@@ -67,7 +67,7 @@ sessions and play them back to see exactly how they navigate, interact, and use 
 Business Accelerators. The result is detailed insight into agent behaviour — and into
 the broader ecosystem of agent-driven engagement.
 
-> **Business Accelerators** are a MachFiveTech Chicago practice.
+> **Business Accelerators** are a MachFiveTech [Chicago](https://codepen.io/neodigm24/pen/JoXZvwr) practice.
 > Learn more at **[machfivemagnet.com](https://machfivemagnet.com/)**.
 
 ---
