@@ -31,6 +31,10 @@ of the agent scraping the DOM and simulating clicks. No browser ships
 - Importing a module registers its custom element automatically. There is no init function to call.
 - Register a tool with `name`, `description`, `inputSchema` (JSON Schema), and an `execute(params, agent)` handler returning `{ content: [{ type: 'text', text }] }`.
 
+## Claude Code skill
+
+- A companion Claude Code skill covers this package's API and constraints. Install with `/plugin marketplace add Mach-Five-Group/machvive-webmcp-ai` then `/plugin install machvive-webmcp@machvive`. Use for questions about integrating these components inside Claude Code.
+
 ## Constraints an agent must respect
 
 These four cause most integration failures. Check them before proposing code.
