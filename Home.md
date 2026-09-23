@@ -267,6 +267,22 @@ Every combination of OS preference and `theme` is verified to meet WCAG AA
 
 ---
 
+## Using this with Claude Code
+
+A companion skill teaches Claude to use these components correctly — including the
+four constraints below, which each fail in a way that looks like something else:
+
+```
+/plugin marketplace add Mach-Five-Group/machvive-webmcp-ai
+/plugin install machvive-webmcp@machvive
+```
+
+The skill ships from this repository as a Claude Code plugin rather than inside the
+npm package, because Claude Code does not scan `node_modules` — a bundled skill
+would reach every consumer and be discovered by none.
+
+---
+
 ## Constraints to know before you adopt
 
 **Secure context required.** The polyfill installs on HTTPS and `localhost` only.
