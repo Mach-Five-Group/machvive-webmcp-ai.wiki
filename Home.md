@@ -267,6 +267,18 @@ Every combination of OS preference and `theme` is verified to meet WCAG AA
 
 ---
 
+## Try it live
+
+**[mach-five-group.github.io/webmcp-playground](https://mach-five-group.github.io/webmcp-playground/)** is a running WebMCP
+endpoint built with these components. It publishes a small storefront — search,
+cart, coupons — as callable tools, one of which fails on purpose, since an agent
+that only handles the happy path is not finished.
+
+Point an agent at it, or clone [the source](https://github.com/Mach-Five-Group/webmcp-playground) and run `agent-demo.mjs`,
+which discovers the tools and calls them by name without reading the DOM.
+
+---
+
 ## Using this with Claude Code
 
 A companion skill teaches Claude to use these components correctly — including the
