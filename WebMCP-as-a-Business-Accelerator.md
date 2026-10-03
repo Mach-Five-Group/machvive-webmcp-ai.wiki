@@ -4,9 +4,9 @@ AI agents interacting with your website can do much more than browse. They might
 
 The mistake is to think of an agent as another visitor clicking around your site. An agent can evaluate options, connect information, make recommendations, and take action on behalf of the person it serves. That creates a different kind of opportunity for businesses.
 
-Enter WebMCP. It gives agents a way to do more than view or scrape a website—they can interact with it programmatically. In practical terms, that means an agent can use the tools and experiences on your site to help its user make a decision or get something done.
+Enter WebMCP, the paradigm shifting technology. It gives agents a way to do more than view or scrape a website—they can interact with it programmatically. In practical terms, that means an agent can use the tools and experiences on your site to help its user make a decision or get something done.
 
-That changes the playing field. For years, large websites have added chatbots to help visitors find products and services. But that model has limits. The chatbot is confined to the company’s experience and represents the company’s interests. People will increasingly want their own agent to work across the products and services they use.
+That changes the playing field. For years, large websites have added chatbots to help visitors find products and services. But that model has limits. The chatbot is confined to the company’s experience and represents only the company’s interests. People will increasingly want and expect their own agent to work across the products and services they use.
 
 > “I don't want to use your product’s agent. I want my agent to be able to use your product.”
 
@@ -30,4 +30,4 @@ The same idea applies to ecommerce. A subscription-preferences page should not f
 
 With WebMCP, an agent could manage those preferences on the customer’s behalf—reducing inbox noise while preserving timely seasonal offers.
 
-The time to start exploring WebMCP is now. The standard is still emerging, but tools are available to implement these experiences today. [Machvive](https://machvive.com) is an open-source, dependency-free component for implementing WebMCP now. For Agentic Business Accelerators, take a look at [MachFiveMagnet](https://machfivemagnet.com), which is compatible with Machvive.
+The time to start exploring WebMCP is yesterday. The standard is still emerging, but tools are available to implement these experiences today. [Machvive](https://machvive.com) is an open-source, dependency-free component for implementing WebMCP now. For Agentic Business Accelerators, take a look at [MachFiveMagnet](https://machfivemagnet.com), which is compatible with Machvive.
