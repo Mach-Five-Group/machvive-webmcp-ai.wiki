@@ -36,9 +36,7 @@ your page ──┬── chat component ──stream──> model endpoint
 ```
 
 Your application hands its own capabilities to the assistant you shipped inside
-it. The implementation details are in
-[WebMCP Chat Bridge](./WebMCP-Chat-Bridge); what matters here is that it is a
-different shape with different properties.
+it. What matters here is that it is a different shape with different properties.
 
 ## How they differ
 
@@ -164,7 +162,6 @@ that is permitted at all.
 
 ## See also
 
-- [WebMCP Chat Bridge](./WebMCP-Chat-Bridge) — implementing the embedded topology
 - [Magnet Integration](./Magnet-Integration) — human-in-the-loop in practice
 - [webmcp-playground](https://mach-five-group.github.io/webmcp-playground/) — a live page for the external topology
 - [webmcp-browser-use](https://github.com/Mach-Five-Group/webmcp-browser-use) — an external driver you can run
