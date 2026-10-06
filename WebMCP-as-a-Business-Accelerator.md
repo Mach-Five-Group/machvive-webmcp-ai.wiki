@@ -30,4 +30,6 @@ The same idea applies to ecommerce. A subscription-preferences page should not f
 
 With WebMCP, an agent could manage those preferences on the customer’s behalf—reducing inbox noise while preserving timely seasonal offers.
 
+You can already see what this looks like from the outside. The WebMCP Directory's [listing for machvive.com](https://webmcp.com/sites/machvive.com) shows the seven tools an independent crawler finds there — three that describe the product, and four that open, pre-fill and track a lead-capture form. No one wrote that listing by hand. A crawler visited, read what the site declared it could do, and catalogued it. That is precisely the shift: your capabilities become discoverable the way your content became discoverable with search.
+
 The time to start exploring WebMCP is yesterday. The standard is still emerging, but tools are available to implement these experiences today. [Machvive](https://machvive.com) is an open-source, dependency-free component for implementing WebMCP now. For Agentic Business Accelerators, take a look at [MachFiveMagnet](https://machfivemagnet.com), which is compatible with Machvive.
