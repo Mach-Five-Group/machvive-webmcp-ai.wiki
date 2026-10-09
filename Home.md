@@ -79,10 +79,16 @@ the broader ecosystem of agent-driven engagement.
 | **Polyfill** | `<machvive-webmcp-polyfill>` | Provides `navigator.modelContext` so you can build against WebMCP today |
 | **Inspector** | `<machvive-webmcp-inspect>` | Lists your tools, builds a form from each schema, runs them |
 | **Analytics** | `<machvive-webmcp-analytics>` | Captures every call for listing, editing, export, replay, and dataLayer |
-| **Lorum Ipsum** | `<machvive-lorum-ipsum>` | Placeholder copy (unrelated utility, included for convenience) |
+| **Products** | `<machvive-webmcp-products>` | Turns the page's schema.org JSON-LD into searchable, read-only tools |
+| **Lorum Ipsum** | `<machvive-lorum-ipsum>` | Generates placeholder copy, and publishes it as a tool |
 
 They compose: the polyfill provides the registry, the inspector drives it, and
 analytics observes everything flowing through it.
+
+**If you sell things, start with Products.** It is the lowest-effort real
+integration here — your schema.org markup already describes your catalogue, so
+one tag turns it into agent capability with no backend. See
+[Products from JSON-LD](./Products-from-JSON-LD).
 
 ---
 
