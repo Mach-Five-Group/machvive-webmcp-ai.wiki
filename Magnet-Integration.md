@@ -161,7 +161,7 @@ than loading a second copy.
 ## Requirements
 
 **A secure context.** WebMCP is `[SecureContext]`, so this needs `https://` or
-`localhost`. Over plain HTTP there is no `navigator.modelContext` and no tools.
+`localhost`. Over plain HTTP there is no `document.modelContext` and no tools.
 
 **Your magnet must allow the origin.** The instance is configured with permitted
 origins; localhost needs to be among them for local development.

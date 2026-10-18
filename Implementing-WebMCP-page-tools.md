@@ -1,7 +1,7 @@
 # Wiring a streaming chat component to WebMCP page tools
 
 Knowledge transfer for an offline / closed-network build. Written against
-`@machfivetechchicago/machvive-webmcp-ai@6.3.0`. Everything here is verified
+`@machfivetechchicago/machvive-webmcp-ai@7.0.0`. Everything here is verified
 against that published package; no network access is needed to implement it.
 
 ---
@@ -9,14 +9,14 @@ against that published package; no network access is needed to implement it.
 ## 1. The mental model
 
 **The model cannot discover anything.** It sits on the far side of a stream, and
-`navigator.modelContext` is a browser object it has no access to. There is no
+`document.modelContext` is a browser object it has no access to. There is no
 discovery protocol reaching from the model into the page.
 
 Your chat component is the only participant that sees both sides, so it owns the
 whole loop:
 
 ```
-LangChain endpoint  ←── HTTP stream ──→  chat component  ←──→  navigator.modelContext
+LangChain endpoint  ←── HTTP stream ──→  chat component  ←──→  document.modelContext
      (remote)                             (in the page)          (in the page)
 ```
 
@@ -37,25 +37,38 @@ are sourced from — and executed in — the page rather than your server.
 ### Reading tools
 
 ```javascript
-navigator.modelContext.tools        // → array, may be empty, never null
+await document.modelContext.getTools()   // → array, may be empty, never null
 ```
 
-Each entry is exactly:
+**It is async.** 6.x had a synchronous `tools` getter; the spec defines
+`getTools()` returning a promise, so every read is a point at which your code
+yields. That matters in the loop below.
+
+Each entry is:
 
 ```javascript
 {
   name:        'add_to_cart',                     // string, unique on the page
-  description: 'Add a product to the cart',       // string, may be undefined
+  description: 'Add a product to the cart',       // string, always present
   inputSchema: {                                  // JSON Schema, may be undefined
     type: 'object',
     properties: { sku: { type: 'string', description: 'Product SKU' } },
     required: ['sku']
-  }
+  },
+  annotations: { consequentialHint: true },       // optional advisory hints
+  origin:      'https://shop.example'             // who registered it
 }
 ```
 
-Handlers are stripped by the getter — there is no `execute` on what you read, and
-no way to reach one. Invocation goes through `callTool` only.
+`description` is guaranteed — the registry rejects a tool without one — so the
+`?? ''` fallbacks in §3 are belt-and-braces for a native registry, not for this one.
+
+Handlers are stripped — there is no `execute` on what you read, and no way to
+reach one. Invocation goes through `executeTool` only.
+
+`annotations` are worth forwarding or acting on: `readOnlyHint` marks a tool that
+only looks, `consequentialHint` one with real-world effect (worth confirming with
+the user), `untrustedContentHint` output that must not be treated as instructions.
 
 ### Tools appear late, and from more than one source
 
@@ -70,37 +83,36 @@ explains why.
 Two defences, use both:
 
 ```javascript
-import { TOOLS_CHANGED_EVENT } from './machvive-webmcp-polyfill.js';
-// TOOLS_CHANGED_EVENT === 'machvive-webmcp-change'
-
-window.addEventListener(TOOLS_CHANGED_EVENT, (e) => {
-  // e.detail.tools is the full current list
-  this.tools = e.detail.tools;
+// 'toolchange' is the spec's event, and it fires on the context — not on window.
+// It carries no payload: re-read the list when you get it.
+document.modelContext.addEventListener('toolchange', async () => {
+  this.tools = await document.modelContext.getTools();
 });
 ```
 
-And **re-read `navigator.modelContext.tools` when composing each request** rather
-than trusting a cached copy. The array is small and rebuilt on access; the cost is
-nothing next to a request.
+And **re-read the tools when composing each request** rather than trusting a
+cached copy. The cost is nothing next to a request.
 
 If you need a settled list at a single moment (a test harness, say), poll until the
 count stops changing rather than waiting a fixed interval:
 
 ```javascript
 async function settledTools(quietMs = 1500, timeoutMs = 12000) {
+  const mc = document.modelContext;
+  const read = async () => (await mc?.getTools?.()) ?? [];
   const deadline = Date.now() + timeoutMs;
   let last = -1, stableSince = 0;
   while (Date.now() < deadline) {
-    const now = navigator.modelContext?.tools?.length ?? 0;
+    const now = (await read()).length;
     if (now !== last) { last = now; stableSince = Date.now(); }
     else if (now > 0 && Date.now() - stableSince >= quietMs) break;
     await new Promise((r) => setTimeout(r, 250));
   }
-  return navigator.modelContext?.tools ?? [];
+  return read();
 }
 ```
 
-### If `navigator.modelContext` is undefined
+### If `document.modelContext` is undefined
 
 The polyfill declined. See §6 — on an offline build this is usually the secure
 context check, and it is one attribute to fix.
@@ -113,7 +125,7 @@ The shape is deliberately close to the common function-calling formats, so the
 mapping is near-identity. For an OpenAI-compatible endpoint:
 
 ```javascript
-const toolDefs = navigator.modelContext.tools.map((t) => ({
+const toolDefs = (await document.modelContext.getTools()).map((t) => ({
   type: 'function',
   function: {
     name: t.name,
@@ -126,7 +138,7 @@ const toolDefs = navigator.modelContext.tools.map((t) => ({
 For an Anthropic-shaped endpoint:
 
 ```javascript
-const toolDefs = navigator.modelContext.tools.map((t) => ({
+const toolDefs = (await document.modelContext.getTools()).map((t) => ({
   name: t.name,
   description: t.description ?? '',
   input_schema: t.inputSchema ?? { type: 'object', properties: {} }
@@ -145,36 +157,51 @@ Two details worth handling rather than discovering later:
 ## 4. Executing a call
 
 ```javascript
-const result = await navigator.modelContext.callTool(name, args);
+const text = await document.modelContext.executeTool(name, args);
 ```
 
-### `callTool` never rejects
+### `executeTool` rejects, and you must catch it
 
-This is a contract, not an accident. Every failure path returns a value:
+**This is the inverse of 6.x.** The old `callTool` never rejected — every failure
+came back as `{ isError: true }`, and the advice here was *not* to wrap it. The
+spec has no `isError`, so failure is now a rejection and an uncaught one becomes
+an unhandled promise rejection that silently kills the turn.
 
 ```javascript
-// unknown tool
-{ content: [{ type: 'text', text: 'Unknown tool: foo' }], isError: true }
+// resolves: the result, JSON-serialized as a string.
+//   a handler returning a string  → that string, verbatim
+//   a handler returning an object → JSON.stringify of it
+'Added 2 × Mach Five Tee.'
+'{"added":"M5T-001","items":3}'
 
-// the handler threw
-{ content: [{ type: 'text', text: 'Coupon "INVALID" is not valid.' }], isError: true }
-
-// success
-{ content: [{ type: 'text', text: 'Added 2 × Mach Five Tee.' }] }
+// rejects: DOMException NotFoundError — no tool of that name
+// rejects: whatever the handler threw — e.g. Error('Coupon "INVALID" is not valid.')
 ```
 
-So your loop branches on data, not exceptions. Do not wrap it in a try/catch that
-swallows — there is nothing to catch, and you would hide the error text.
-
-**Pass `isError` through to the model.** A failure the model can read is a failure
-it can correct in one turn; a failure you silently retry is a loop. Flatten the
-content to text and mark it as an error in whatever way your endpoint expects:
+So your loop branches on exceptions, not on data. Catch per call, so one failing
+tool does not lose the results of the others:
 
 ```javascript
-const text = (result.content ?? []).map((b) => b.text ?? '').join('\n');
+async function runTool(name, args) {
+  try {
+    return { text: await document.modelContext.executeTool(name, args), isError: false };
+  } catch (err) {
+    return { text: String(err?.message ?? err), isError: true };
+  }
+}
+```
+
+**Pass the failure through to the model.** A failure the model can read is a
+failure it can correct in one turn; a failure you silently retry is a loop. The
+rejection's `message` is the text to forward:
+
+```javascript
+const { text, isError } = await runTool(name, args);
 // OpenAI-shaped: role 'tool', content: text, and say so in the text if isError
-// Anthropic-shaped: tool_result block with is_error: result.isError === true
+// Anthropic-shaped: tool_result block with is_error: isError
 ```
+
+Do **not** let a rejection escape into `Promise.all` unguarded — see §5.
 
 ### Arguments arrive as JSON text
 
@@ -192,7 +219,8 @@ The fiddly part is pausing mid-stream. The shape that works:
 ```javascript
 async function send(messages) {
   for (let turn = 0; turn < MAX_TURNS; turn++) {
-    const tools = navigator.modelContext?.tools ?? [];   // re-read every turn
+    // re-read every turn; getTools() is async, so this is an await
+    const tools = (await document.modelContext?.getTools?.()) ?? [];
 
     const { text, toolCalls } = await streamOnce(messages, mapTools(tools));
 
@@ -206,7 +234,9 @@ async function send(messages) {
         let args = {};
         try { args = JSON.parse(call.argumentsJson || '{}'); }
         catch (e) { return toolError(call, `arguments were not valid JSON: ${e.message}`); }
-        const r = await navigator.modelContext.callTool(call.name, args);
+        // runTool catches: an unguarded rejection here would reject the whole
+        // Promise.all and discard every sibling tool's result.
+        const r = await runTool(call.name, args);
         return toolResult(call, r);
       })
     );
@@ -311,18 +341,18 @@ In rough order of how often each is the cause:
 
 | Symptom | Check |
 | --- | --- |
-| `navigator.modelContext` is undefined | Secure context (§6). The console warning names the origin. |
+| `document.modelContext` is undefined | Secure context (§6). The console warning names the origin. Also check you are not reading `navigator.modelContext`, which 7.0 no longer installs. |
 | Model never calls a tool you can see | Are you sending definitions? Log the mapped array. |
 | Model calls a tool that "does not exist" | You cached the list at startup (§2). Re-read per turn. |
-| "Unknown tool" from `callTool` | Name mismatch, or the tool registered after you read. |
+| `NotFoundError` from `executeTool` | Name mismatch, or the tool registered after you read. |
 | Handler runs but the model ignores the result | Result not returned in the same message as its call id. |
 | Loop never terminates | No turn cap, or a failing tool whose error you are not passing back. |
 
 A quick sanity check from the browser console on the page itself:
 
 ```javascript
-navigator.modelContext.tools.map(t => t.name)
-await navigator.modelContext.callTool('some_tool', { ... })
+(await document.modelContext.getTools()).map(t => t.name)
+await document.modelContext.executeTool('some_tool', { ... })
 ```
 
 If those work and your chat does not, the fault is in the bridge, not the page.

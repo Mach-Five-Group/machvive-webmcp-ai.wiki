@@ -24,7 +24,9 @@ takes the opposite approach. Instead of an agent reverse-engineering your UI, th
 page *declares what it can do*:
 
 ```javascript
-navigator.modelContext.registerTool({
+const controller = new AbortController();
+
+await document.modelContext.registerTool({
   name: 'add_to_cart',
   description: 'Add a product to the shopping cart',
   inputSchema: {
@@ -32,19 +34,28 @@ navigator.modelContext.registerTool({
     properties: { sku: { type: 'string', description: 'Product SKU' } },
     required: ['sku']
   },
+  annotations: { consequentialHint: true },
   execute: async ({ sku }) => {
     await cart.add(sku);
-    return { content: [{ type: 'text', text: `Added ${sku} to cart.` }] };
+    return { added: sku, items: cart.count };
   }
-});
+}, { signal: controller.signal });
 ```
 
 The agent now has a named, documented, schema-validated function to call. Your
 cart logic runs your code — not a simulated click on a button that might have
 moved. If the page changes, the tool keeps working.
 
-The catch: **no browser ships `navigator.modelContext` yet.** That is the gap this
-package fills.
+Two things to know about that snippet. It is **`document.modelContext`**, not
+`navigator.modelContext` — the `navigator` form appears throughout older
+explainers and is stale. And the `AbortController` is not optional bookkeeping:
+aborting it is the only way to withdraw a tool, so a registration made without
+one lasts as long as the page.
+
+The catch: **most browsers do not ship WebMCP yet.** Chrome 149 and Edge 150 have
+it behind an origin trial (and `about:flags#enable-webmcp-testing`); everything
+else has nothing. That is the gap this package fills — and when a browser does
+ship it, the polyfill stands aside and your code is unchanged.
 
 ---
 
@@ -76,7 +87,7 @@ the broader ecosystem of agent-driven engagement.
 
 | Component | Tag | Purpose |
 | --- | --- | --- |
-| **Polyfill** | `<machvive-webmcp-polyfill>` | Provides `navigator.modelContext` so you can build against WebMCP today |
+| **Polyfill** | `<machvive-webmcp-polyfill>` | Provides `document.modelContext` so you can build against WebMCP today |
 | **Inspector** | `<machvive-webmcp-inspect>` | Lists your tools, builds a form from each schema, runs them |
 | **Analytics** | `<machvive-webmcp-analytics>` | Captures every call for listing, editing, export, replay, and dataLayer |
 | **Products** | `<machvive-webmcp-products>` | Turns the page's schema.org JSON-LD into searchable, read-only tools |
@@ -119,11 +130,17 @@ TypeScript declarations ship with the package; no `@types/*` needed.
 
 ## The polyfill
 
-`machvive-webmcp-polyfill` implements `navigator.modelContext` following the W3C
-proposal: `registerTool`, `unregisterTool`, and `provideContext` (which replaces
-the whole toolset at once, for when app state changes what's available).
+`machvive-webmcp-polyfill` implements `document.modelContext` following the W3C
+proposal: `registerTool(tool, { signal })` to publish, `getTools()` to discover,
+and `executeTool(tool, input)` to invoke — on an `EventTarget` that fires
+`toolchange` when the set changes.
 
-Two behaviors worth understanding:
+**Withdrawal is by `AbortSignal`.** The spec removed `unregisterTool` and
+`provideContext`, so the controller you registered with is the only way to take a
+tool back. When app state changes which tools make sense, give each group its own
+controller and abort the ones that no longer apply.
+
+Two further behaviors worth understanding:
 
 **It never overwrites a native implementation.** If the browser ships WebMCP, the
 polyfill steps aside and your page talks to the real thing. Your code does not
@@ -135,11 +152,14 @@ elsewhere with a console warning. This is deliberate: it stops you developing
 against a surface the browser will never hand you on a plain-HTTP page.
 
 The polyfill is a **registry, not a transport**. It holds your tools and can
-invoke them; it does not connect to an agent. Two non-standard additions exist so
-your own code can bridge that gap: `navigator.modelContext.tools` (the descriptors
-an agent would discover, minus the handlers) and
-`navigator.modelContext.callTool(name, params)`. Both are clearly marked as
-extensions — the spec defines registration only.
+invoke them; it does not connect to an agent. Bridging that gap is `getTools()`
+and `executeTool()`, both of which are spec surface — so bridge code written
+against them keeps working on a native implementation.
+
+`executeTool` resolves with the result **JSON-serialized as a string** and
+*rejects* on failure. Versions before 7.0 added a synchronous `tools` accessor and
+a `callTool` that never threw, because the spec then covered registration only;
+both are gone.
 
 ---
 
@@ -179,19 +199,19 @@ duration, and errors — and lets you list, edit, export, replay, or forward the
 ### How capture works, and why it matters
 
 Analytics wraps each tool's `execute` handler at registration time. It does *not*
-hook `callTool`.
+hook `executeTool`.
 
 That distinction is the whole design. Hooking the caller would only see calls made
 through this library. Wrapping the handler sees **every** invocation — including
-ones from a native `navigator.modelContext` and from real agents, neither of which
+ones from a native `document.modelContext` and from real agents, neither of which
 route through our code.
 
 The consequence you must plan for:
 
 > **Import analytics before you register any tools.** Tools registered earlier
 > cannot be instrumented, because the polyfill deliberately hides handlers from
-> `tools`. The component warns in the console when it detects this rather than
-> pretending it captured everything.
+> the descriptors `getTools()` returns. The component warns in the console when it
+> detects this rather than pretending it captured everything.
 
 ```javascript
 // analytics first
@@ -304,7 +324,7 @@ would reach every consumer and be discovered by none.
 ## Constraints to know before you adopt
 
 **Secure context required.** The polyfill installs on HTTPS and `localhost` only.
-A plain-HTTP staging box will silently have no `navigator.modelContext`.
+A plain-HTTP staging box will silently have no `document.modelContext`.
 
 **Browser-only — these break under SSR.** Every component extends `HTMLElement` at
 module load, so importing any entry point during a server render throws
@@ -322,9 +342,13 @@ evaluated during the server render, before any browser-only lifecycle hook runs.
 **Import order matters for analytics.** See above; this is the single most common
 way to end up with an empty log.
 
-**The inspector needs the polyfill's extensions.** `tools` and `callTool` are
-non-standard additions. Against a future native implementation that lacks them,
-the inspector detects this and explains itself rather than throwing.
+**Report tool failures by throwing.** There is no `isError` flag in the spec, so
+a handler reports a problem by rejecting — and callers must wrap `executeTool` in
+`try`/`catch`. Code carried over from 6.x that checked `result.isError` stops
+handling failures entirely.
+
+**Registering a name twice is refused.** A duplicate rejects with
+`InvalidStateError` rather than silently replacing the existing tool.
 
 ---
 

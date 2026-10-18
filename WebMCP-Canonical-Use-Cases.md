@@ -32,7 +32,7 @@ visit; it is already home.
 
 ```
 your page ──┬── chat component ──stream──> model endpoint
-            └── navigator.modelContext  (tools the chat calls locally)
+            └── document.modelContext   (tools the chat calls locally)
 ```
 
 Your application hands its own capabilities to the assistant you shipped inside
@@ -85,7 +85,7 @@ now. For anything behind a login, this is often the entire argument.
 
 ### The tool surface is application state
 
-`provideContext` replaces the whole toolset, so what the agent can do changes as
+Aborting a registration signal withdraws its tools, so what the agent can do changes as
 the application changes.
 
 `cancel_order` exists only while there is a cancellable order. `approve` appears

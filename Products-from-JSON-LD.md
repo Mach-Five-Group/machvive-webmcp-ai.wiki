@@ -93,8 +93,8 @@ await el.load();    // re-read and republish after the page's JSON-LD changes
 ```
 
 One tool set per page however many elements you place; the first owns it and
-hands over if it is removed. If your page calls `provideContext`, that replaces
-the entire toolset by design — call `load()` afterwards to republish.
+hands over if it is removed. All three tools share one registration signal, so
+removing the owning element withdraws them together.
 
 ## The normalizer on its own
 

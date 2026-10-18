@@ -1,14 +1,17 @@
 # machvive-webmcp-ai
 
 > Vanilla Web Components that make a web page callable by an AI agent. Provides a
-> polyfill for the W3C WebMCP proposal (`navigator.modelContext`), an inspector for
+> polyfill for the W3C WebMCP proposal (`document.modelContext`), an inspector for
 > exercising registered tools, and analytics that capture every tool invocation for
 > replay and export. Zero runtime dependencies, no build step, TypeScript types
 > included. Published as `@machfivetechchicago/machvive-webmcp-ai` (Apache-2.0).
 
 WebMCP lets a page declare named, schema-typed functions an agent can call, instead
-of the agent scraping the DOM and simulating clicks. No browser ships
-`navigator.modelContext` yet; this package polyfills it.
+of the agent scraping the DOM and simulating clicks. Chrome 149 and Edge 150 ship
+`document.modelContext` behind an origin trial; no other browser has it, and this
+package polyfills it where it is absent. Note it is on `document`, not `navigator` —
+the `navigator.modelContext` form comes from a stale explainer and silently does
+nothing.
 
 ## Start here
 
@@ -19,7 +22,7 @@ of the agent scraping the DOM and simulating clicks. No browser ships
 
 ## Components
 
-- `<machvive-webmcp-polyfill>` — installs `navigator.modelContext` with `registerTool`, `unregisterTool`, and `provideContext`. Use when a page needs to expose tools to agents.
+- `<machvive-webmcp-polyfill>` — installs `document.modelContext` with `registerTool(tool, { signal })`, `getTools()`, and `executeTool(tool, input)`. Use when a page needs to expose tools to agents. Withdrawal is by aborting the signal; `unregisterTool` and `provideContext` were removed from the spec in 7.0.
 - `<machvive-webmcp-inspect>` — lists registered tools, generates a form from each `inputSchema`, executes them. Inline by default; `floating` docks it as an overlay. Use for manually testing tools during development.
 - `<machvive-webmcp-analytics>` — captures every invocation (params, result, duration, errors) with list, edit, export, replay, and opt-in `dataLayer` push. Persists to IndexedDB. Use for observing and reproducing agent behaviour.
 - `<machvive-lorum-ipsum>` — placeholder copy that projects slotted content. Unrelated to WebMCP.
@@ -40,7 +43,7 @@ of the agent scraping the DOM and simulating clicks. No browser ships
 These four cause most integration failures. Check them before proposing code.
 
 - **Import analytics before registering any tools.** Capture works by wrapping each tool's `execute` at registration time, so tools registered earlier are never captured. This is the most common cause of an empty log.
-- **Secure context is required.** The polyfill installs on HTTPS and `localhost` only, matching the native API's `[SecureContext]`. It declines elsewhere with a console warning; `navigator.modelContext` will be undefined on plain HTTP.
+- **Secure context is required.** The polyfill installs on HTTPS and `localhost` only, matching the native API's `[SecureContext]`. It declines elsewhere with a console warning; `document.modelContext` will be undefined on plain HTTP.
 - **Browser-only — these throw under SSR.** Every component extends `HTMLElement` at module load, so importing any entry point during a server render throws `ReferenceError: HTMLElement is not defined`. In Next.js, Nuxt, Astro, SvelteKit, or Remix, use a dynamic `import()` inside a client-only lifecycle hook. A static top-level import will not work.
 - **Never set `"sideEffects": false`** when bundling this package. Components self-register via `customElements.define()`, and tree-shaking a bare side-effect import silently drops the tag registration.
 
@@ -49,8 +52,8 @@ These four cause most integration failures. Check them before proposing code.
 The WebMCP spec defines registration only. This package adds two members so page
 code can bridge to an agent; do not assume a native implementation provides them.
 
-- `navigator.modelContext.tools` — descriptors an agent would discover, without handlers.
-- `navigator.modelContext.callTool(name, params)` — invokes a registered tool. Never rejects; failures return `{ content: [...], isError: true }`.
+- `await document.modelContext.getTools()` — descriptors an agent would discover, without handlers.
+- `await document.modelContext.executeTool(name, input)` — invokes a registered tool. Resolves with the result JSON-serialized as a string, and **rejects** on failure (`NotFoundError` for an unknown tool; a handler's own error propagates). There is no `isError` flag.
 
 ## Optional
 
