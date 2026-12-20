@@ -321,6 +321,23 @@ would reach every consumer and be discovered by none.
 
 ---
 
+## Security
+
+The first question anyone asks is some version of *"so I'm letting an agent run my
+site?"* — and the honest answer starts by naming what it is being compared against.
+Agents already reach your page by scraping the DOM and simulating clicks, carrying
+the visitor's session, under no constraint you can apply. WebMCP does not add that
+reach. It narrows it to the tools you declared, and adds an origin policy,
+annotations, and an off switch that DOM scraping never had.
+
+**[WebMCP Security: the objections, answered](./WebMCP-Security-Model)** covers the
+mechanism — same-origin isolation and the three gates that must all open to cross
+it (`tools`, `exposedTo`, `fromOrigins`), `Permissions-Policy: tools=()`, and what
+annotations do and do not enforce. It is also explicit about what the platform does
+*not* solve, prompt injection first among them.
+
+---
+
 ## Constraints to know before you adopt
 
 **Secure context required.** The polyfill installs on HTTPS and `localhost` only.

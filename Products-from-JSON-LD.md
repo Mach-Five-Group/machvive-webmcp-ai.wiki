@@ -128,3 +128,4 @@ original JSON-LD are actually wanted.
 - [Machvive WebMCP Polyfill Web Component Lib](./Machvive-WebMCP-Polyfill-Web-Component-Lib) — the full component guide
 - [WebMCP as a Business Accelerator](./WebMCP-as-a-Business-Accelerator) — why an agent is not just another visitor
 - [WebMCP Canonical Use Cases](./WebMCP-Canonical-Use-Cases) — the two ways an agent reaches your page
+- [WebMCP Security Model](./WebMCP-Security-Model) — origin isolation, the objections, and what is genuinely unsolved

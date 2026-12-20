@@ -165,3 +165,4 @@ that is permitted at all.
 - [Magnet Integration](./Magnet-Integration) — human-in-the-loop in practice
 - [webmcp-playground](https://mach-five-group.github.io/webmcp-playground/) — a live page for the external topology
 - [webmcp-browser-use](https://github.com/Mach-Five-Group/webmcp-browser-use) — an external driver you can run
+- [WebMCP Security Model](./WebMCP-Security-Model) — origin isolation, the objections, and what is genuinely unsolved
